@@ -1,0 +1,6 @@
+# .prettierignore
+.next/**
+cache/**
+.next/cache/**
+node_modules/**
+zap-rules.conf

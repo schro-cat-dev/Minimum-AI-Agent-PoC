@@ -1,36 +1,181 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🤖 Task Agent (AI Task Manager)
 
-## Getting Started
+<div style="display: flex; gap: 10px;">
+  <img src="./docs/screenshot-demo-above.png" alt="Light Mode Above" width="48%">
+  <img src="./docs/screenshot-demo-under.png" alt="Light Mode Under" width="48%">
+</div>
 
-First, run the development server:
+音声や自然言語でタスクを入力すると、AIが自動で解析・構造化し、GoogleカレンダーやGmailと同期するAIエージェントアプリです。
+
+開発速度を最優先し(0から完成まで2時間)、意図的にエンジニアリングプラクティスを簡略化しています。
+
+最近のAIの性能の確認をするとともに、公開用として超簡易版の作成をしました。
+
+## ✨ 主な機能
+
+- **🧠 AI解析 (Gemini 2.0)**
+  - 「明日の14時にミーティング」のような曖昧な指示から、「タスク名」「期限」「所要時間」「優先度」を自動推論。
+  - 現在時刻を認識し、相対日時（例：来週の金曜日）を絶対日時に変換。
+- **🎙️ 音声入力 (Voice Recognition)**
+  - Web Speech APIを使用したリアルタイム音声入力。
+- **🔗 Google連携 (Action)**
+  - **Calendar:** 解析されたタスクをGoogleカレンダーに自動登録（公開設定・通知付き）。
+  - **Gmail:** 登録結果をメールで自分宛てに通知。
+- **🎨 モダンUI**
+  - ドラッグ＆ドロップでの並べ替え。
+  - ダークモード対応。
+  - レスポンシブデザイン。
+
+## 🛠️ 技術スタック
+
+- **Framework:** Next.js 14+ (App Router)
+- **Language:** TypeScript
+- **AI Model:** Google Gemini 2.0 Flash (via Gemini API)
+- **Auth:** NextAuth.js (Google OAuth)
+- **External APIs:** Google Calendar API, Gmail API
+- **Styling:** Tailwind CSS
+- **UI Libraries:** `@hello-pangea/dnd` (Drag & Drop), `react-icons`
+
+---
+
+## 🚀 セットアップ手順
+
+### 1. リポジトリのクローン & 依存関係インストール
+
+```bash
+npx create-next-app@latest task-agent --typescript --tailwind --eslint
+cd task-agent
+
+# 必要なパッケージのインストール
+npm install next-auth @google/generative-ai googleapis @hello-pangea/dnd react-icons
+
+```
+
+### 2. 環境変数 (.env) の設定
+
+プロジェクトルートに `.env.local` (または `.env`) ファイルを作成し、以下の値を設定してください。
+
+```env
+# --- Google Cloud Platform (OAuth & APIs) ---
+GOOGLE_CLIENT_ID="あなたのクライアントID"
+GOOGLE_CLIENT_SECRET="あなたのクライアントシークレット"
+
+# --- NextAuth.js 設定 ---
+# 以下のコマンドで生成可能: openssl rand -base64 32
+NEXTAUTH_SECRET="ランダムな文字列（何でもOK）"
+NEXTAUTH_URL="http://localhost:3000"
+
+# --- Google Gemini API ---
+# [https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) から取得
+GEMINI_API_KEY="あなたのGemini APIキー"
+
+```
+
+### 3. Google Cloud Platform (GCP) の設定
+
+このアプリを動かすには、GCPでプロジェクトを作成し、APIを有効化する必要があります。
+
+1. [Google Cloud Console](https://console.cloud.google.com/) にアクセスし、新しいプロジェクトを作成。
+2. **「APIとサービス」>「ライブラリ」** から以下を検索して有効化する。
+
+- Google Calendar API
+- Gmail API
+
+3. **「OAuth同意画面」** を設定する。
+
+- **User Type:** External (外部)
+- **Scope (スコープ):** `.../auth/calendar`, `.../auth/gmail.send` を追加。
+- **Test Users (テストユーザー):** 開発中は**必ず自分のGmailアドレスを追加**すること。（これを忘れると403エラーになります）
+
+4. **「認証情報」** から **OAuth 2.0 クライアントID** を作成する。
+
+- **種類:** Web application
+- **承認済みのリダイレクトURI:** `http://localhost:3000/api/auth/callback/google`
+- 発行された `ID` と `Secret` を `.env` にコピーする。
+
+### 4. アプリの起動
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ブラウザで `http://localhost:3000` にアクセスしてください。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🌐 本番デプロイ時の注意点（注：ごく一部のみ） (Security & Production)
 
-## Learn More
+VercelやAWSなどのホスティング環境へデプロイする際は、以下のセキュリティ設定および環境変数の変更を必ず行ってください。
 
-To learn more about Next.js, take a look at the following resources:
+1. **環境変数の更新 (`NEXTAUTH_URL`)**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `.env` の `NEXTAUTH_URL` を本番のドメインに変更してください。
+- 例: `https://your-app-name.vercel.app`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. **Google Cloud Consoleの設定変更**
 
-## Deploy on Vercel
+- 「認証情報」の **承認済みのリダイレクトURI** に、本番環境のURIを追加してください。
+- 例: `https://your-app-name.vercel.app/api/auth/callback/google`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. **HTTPSの強制**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- NextAuth.js (Google OAuth) は、本番環境ではセキュアなCookie (`Secure` 属性) を使用するため、必ず **HTTPS** 通信下で動作させてください。
+
+4. **Google OAuth 同意画面の公開ステータス**
+
+- 現在の設定は「テストモード (Test Users)」です。このままでは登録したメールアドレス以外はログインできません。
+- 一般公開する場合は、Googleの審査（Verification）プロセスを経る必要があります。
+- 自分専用として使う場合は、テストモードのままで問題ありません。
+
+5. **シークレットキーの強度**
+
+- `NEXTAUTH_SECRET` は推測不可能な長くランダムな文字列を使用してください。
+
+---
+
+## 📖 使い方
+
+1. **ログイン:**
+
+- 画面右上の「Googleでログイン」ボタンを押し、権限を許可してログインします。
+
+2. **タスク入力:**
+
+- テキストエリアに入力するか、マイクボタン🎤を押して話しかけます。
+- 例：「明日10時から1時間、企画書の作成。優先度は高めで。」
+
+3. **AI解析:**
+
+- 「✨ AI解析」ボタン（または `Ctrl` + `Enter`）を押すと、AIが内容を理解してカードを作成します。
+
+4. **編集・整理:**
+
+- 必要であればカードを編集したり、ドラッグ＆ドロップで順番を入れ替えます。
+
+5. **実行（同期）:**
+
+- 「📅✉️ Gmail + Calendarに登録」ボタンを押します。
+- タスクがカレンダーに登録され、完了メールが届きます。
+- 画面上のタスクは自動的にクリアされます。
+
+---
+
+## ⚠️ トラブルシューティング
+
+- **カレンダーに表示されない？**
+- カレンダーの表示設定を確認してください。アプリ側では `Visibility: Public` で登録していますが、Googleカレンダー側で「自分の予定」が非表示になっている場合があります。
+
+- **403 エラー (Access Denied)？**
+- Google Cloud Consoleの「OAuth同意画面」>「テストユーザー」に、ログインしようとしているメールアドレスが登録されているか確認してください。
+
+- **ドラッグ＆ドロップが動かない？**
+- React 18のStrict Modeの影響を受けやすいため、`useEffect` を使用してマウント後にレンダリングする対策を施しています（実装済み）。
+
+- **デバッグログの残存**: 開発速度優先のため、一部 console.log が残っています。必要に応じて削除またはロガーライブラリへの置き換えを検討してください。
+
+## License
+
+[MIT License]
+
+Copyright (c) 2026 schro-cat
